@@ -30,10 +30,8 @@ export default function Home() {
   const [selectedSystem, setSelectedSystem] = useState<PumpSystem | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // ✅ Inicializa el router (era el error principal)
   const router = useRouter();
 
-  // Usa una referencia para selectedSystem en fetchData
   const selectedSystemRef = useRef(selectedSystem);
   useEffect(() => {
     selectedSystemRef.current = selectedSystem;
@@ -46,10 +44,8 @@ export default function Home() {
         const data = await response.json();
         setPumpSystems(data);
         
-        // Usa la referencia para obtener el valor actual
         const currentSelectedSystem = selectedSystemRef.current;
 
-        // Lógica para mantener el sistema seleccionado
         if (data.length === 1) {
           setSelectedSystem(data[0]);
         } else if (data.length > 1 && currentSelectedSystem) {
@@ -80,13 +76,12 @@ export default function Home() {
     return () => clearInterval(intervalId); // Cleanup on component unmount
   }, [fetchData]);
 
-  const handleSelectSystem = (system: PumpSystem) => {
+  const handleViewDetails = (system: PumpSystem) => {
     const slug = system.cliente.planta
       .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
       .replace(/[^a-zA-Z0-9\s-]/g, "")
       .replace(/\s+/g, '-')
       .toLowerCase();
-    // ✅ router.push ahora funciona porque router está definido
     router.push(`/pump-details/${slug}`);
   };
 
@@ -106,10 +101,30 @@ export default function Home() {
     <div>
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Dashboard de Monitoreo</h1>
+        
+        {pumpSystems.length > 1 && selectedSystem && (
+          <select
+            value={selectedSystem.cliente.planta}
+            onChange={(e) => {
+              const selected = pumpSystems.find(p => p.cliente.planta === e.target.value);
+              if (selected) {
+                setSelectedSystem(selected);
+              }
+            }}
+            className="block w-full max-w-xs rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
+          >
+            {pumpSystems.map(pump => (
+              <option key={pump.cliente.planta} value={pump.cliente.planta}>
+                {pump.cliente.planta}
+              </option>
+            ))}
+          </select>
+        )}
+
         <div className="flex space-x-2"> {/* Container for buttons */}
           {selectedSystem && (
             <button
-              onClick={() => handleSelectSystem(selectedSystem)}
+              onClick={() => handleViewDetails(selectedSystem)}
               className="p-2 rounded-full bg-indigo-600 text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
               title="Ver Detalles de la Bomba"
             >
@@ -139,23 +154,6 @@ export default function Home() {
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
           <div className="lg:col-span-1 space-y-4 sm:space-y-6">
-            {pumpSystems.length > 1 && !selectedSystem && (
-              <div className="p-4 sm:p-6 bg-white rounded-lg shadow-md">
-                <h2 className="text-lg sm:text-xl font-bold">Seleccione una Sala de Bombas</h2>
-                <ul className="mt-4 space-y-2">
-                  {pumpSystems.map((pump, index) => (
-                    <li
-                      key={index}
-                      onClick={() => handleSelectSystem(pump)}
-                      className="p-3 sm:p-4 border rounded-md hover:bg-gray-100 cursor-pointer transition-all duration-300 active:scale-95"
-                    >
-                      <p className="font-semibold text-indigo-700 text-sm sm:text-base">{pump.cliente.planta}</p>
-                      <p className="text-xs sm:text-sm text-gray-600">{pump.cliente.nombre}</p>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
             {selectedSystem && (
               <>
                 <ControllerInfoCard pump={selectedSystem} />

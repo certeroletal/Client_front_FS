@@ -19,11 +19,28 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [rememberMe, setRememberMe] = useState(false);
   const [isClicked, setIsClicked] = useState(false); // New state for animation
+  const [showPassword, setShowPassword] = useState(false); // New state for password visibility
+  const [isLoading, setIsLoading] = useState(false); // New state for loading spinner
+
+  // Eye icons for password visibility toggle
+  const EyeOpenIcon = () => (
+    <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+    </svg>
+  );
+
+  const EyeClosedIcon = () => (
+    <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.542-7 1.274-4.057 5.064-7 9.542-7 .765 0 1.523.098 2.265.288M15 12a3 3 0 11-6 0 3 3 0 016 0zm6.542 0c-.965 3.05-3.66 5-6.542 5-1.274 0-2.48-.25-3.59-.73M3 3l18 18"></path>
+    </svg>
+  );
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError('');
-    setIsClicked(true); // Start animation
+    setIsClicked(true); // Start button animation
+    setIsLoading(true); // Start loading spinner
 
     // Simulate a delay for the animation to be visible
     await new Promise(resolve => setTimeout(resolve, 200)); // Match CSS transition duration
@@ -34,12 +51,16 @@ export default function LoginPage() {
       'advanced_user': { password: 'advanced123' },
     };
 
-    if (USERS[username] && USERS[username].password === password) {
-      login();
-    } else {
-      setError('Credenciales incorrectas. Inténtalo de nuevo.');
+    try {
+      if (USERS[username] && USERS[username].password === password) {
+        login();
+      } else {
+        setError('Credenciales incorrectas. Inténtalo de nuevo.');
+      }
+    } finally {
+      setIsClicked(false); // End button animation
+      setIsLoading(false); // End loading spinner
     }
-    setIsClicked(false); // End animation
   };
 
   return (
@@ -86,13 +107,21 @@ export default function LoginPage() {
             <input
               id="password"
               name="password"
-              type="password"
+              type={showPassword ? 'text' : 'password'}
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full pl-10 pr-3 py-2 bg-gray-800 bg-opacity-50 rounded-lg border border-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent placeholder-gray-500 text-white"
+              className="w-full pl-10 pr-10 py-2 bg-gray-800 bg-opacity-50 rounded-lg border border-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent placeholder-gray-500 text-white"
               placeholder="Contraseña"
             />
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              className="absolute inset-y-0 right-0 pr-3 flex items-center text-sm leading-5"
+              title={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+            >
+              {showPassword ? <EyeOpenIcon /> : <EyeClosedIcon />}
+            </button>
           </div>
 
           {/* Remember Me & Forgot Password */}
@@ -120,12 +149,31 @@ export default function LoginPage() {
             <button
               type="submit"
               className={`w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all duration-200 ${isClicked ? 'scale-90' : ''}`}
+              disabled={isLoading} // Disable button when loading
             >
-              Iniciar Sesión
+              {isLoading ? (
+                <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+              ) : (
+                'Iniciar Sesión'
+              )}
             </button>
           </div>
         </form>
       </div>
+      {isLoading && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="text-white text-lg">
+            <svg className="animate-spin h-10 w-10 text-white mx-auto mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            Cargando...
+          </div>
+        </div>
+      )}
     </main>
   );
 }

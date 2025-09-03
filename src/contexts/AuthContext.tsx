@@ -31,9 +31,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setLoading(false);
   }, []);
 
-  const login = () => {
+  const login = async () => {
     sessionStorage.setItem('isLoggedIn', 'true');
     setIsLoggedIn(true);
+    await new Promise(resolve => setTimeout(resolve, 300)); // Small delay for transition
     router.push('/');
   };
 
